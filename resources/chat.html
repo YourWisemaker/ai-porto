@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Name}}</title>
+  <meta name="description" content="{{.Headline}} Ask about {{.FirstName}}'s experience or read the full CV.">
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:ital,wght@0,400..900;1,400..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --mist: #eef1f4;
+      --paper: #ffffff;
+      --ink: #1b2559;
+      --slate: #5a6478;
+      --rule: #d5dbe3;
+      --jade: #138a72;
+      --jade-soft: #e3f2ee;
+      --danger: #b4232a;
+      --sidebar: 360px;
+      --measure: 44rem;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --mist: #0f1424;
+        --paper: #161c30;
+        --ink: #e6e9f2;
+        --slate: #98a1b5;
+        --rule: #2a3150;
+        --jade: #4cc3a6;
+        --jade-soft: #15302d;
+        --danger: #f08a8f;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      margin: 0;
+      background: var(--mist);
+      color: var(--ink);
+      font: 400 1rem/1.6 "Schibsted Grotesk", system-ui, sans-serif;
+      font-feature-settings: "ss01";
+    }
+    a { color: var(--jade); text-underline-offset: 3px; }
+    :focus-visible { outline: 2px solid var(--jade); outline-offset: 3px; border-radius: 4px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+    /* Shell */
+    .shell { display: grid; grid-template-columns: var(--sidebar) 1fr; min-height: 100vh; }
+
+    /* Identity sidebar */
+    .identity {
+      position: sticky; top: 0; height: 100vh;
+      display: flex; flex-direction: column;
+      padding: 48px 40px 32px;
+      border-right: 1px solid var(--rule);
+    }
+    .name {
+      margin: 0;
+      font-size: 4.25rem; line-height: .88; font-weight: 850; letter-spacing: -.045em;
+      animation: rise .7s cubic-bezier(.2, .7, .2, 1) both;
+    }
+    .name span { display: block; }
+    .name span + span { animation: rise .7s .08s cubic-bezier(.2, .7, .2, 1) both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+    .role { margin: 28px 0 0; font-size: 1.125rem; line-height: 1.4; font-weight: 600; }
+    .where { margin: 8px 0 0; color: var(--slate); }
+    .contact { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 6px; }
+    .contact a { font-weight: 600; }
+    .note { margin-top: auto; font-size: .8125rem; line-height: 1.5; color: var(--slate); max-width: 26ch; }
+
+    /* Main panel */
+    .main { display: flex; flex-direction: column; min-width: 0; min-height: 100vh; }
+    .tabs {
+      position: sticky; top: 0; z-index: 2;
+      display: flex; gap: 4px;
+      padding: 20px 48px 0;
+      background: var(--mist);
+      border-bottom: 1px solid var(--rule);
+    }
+    .tab {
+      appearance: none; border: 0; background: none; cursor: pointer;
+      padding: 10px 14px 14px; margin-bottom: -1px;
+      font: inherit; font-weight: 600; color: var(--slate);
+      border-bottom: 2px solid transparent;
+    }
+    .tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--jade); }
+    .tab:hover { color: var(--ink); }
+
+    .panel { flex: 1; display: flex; flex-direction: column; padding: 40px 48px 0; }
+    .panel[hidden] { display: none; }
+    .column { width: 100%; max-width: var(--measure); }
+
+    /* Chat */
+    .intro h2 { margin: 0; font-size: 2rem; line-height: 1.15; font-weight: 750; letter-spacing: -.02em; max-width: 22ch; }
+    .intro p { margin: 12px 0 0; color: var(--slate); max-width: 52ch; }
+    .starters { list-style: none; margin: 28px 0 0; padding: 0; display: grid; gap: 2px; }
+    .starters button {
+      appearance: none; width: 100%; text-align: left; cursor: pointer;
+      padding: 12px 0; border: 0; border-bottom: 1px solid var(--rule); background: none;
+      font: inherit; font-size: 1.0625rem; font-weight: 600; color: var(--ink);
+    }
+    .starters button:hover { color: var(--jade); }
+
+    .log { flex: 1; display: flex; flex-direction: column; gap: 32px; padding-bottom: 32px; }
+    .turn-q { margin: 0; font-size: 1.25rem; line-height: 1.35; font-weight: 700; letter-spacing: -.01em; }
+    .turn-a { margin-top: 12px; padding-left: 18px; border-left: 2px solid var(--jade); }
+    .turn-a p { margin: 0 0 .75em; }
+    .turn-a p:last-child, .turn-a ul:last-child, .turn-a ol:last-child { margin-bottom: 0; }
+    .turn-a ul, .turn-a ol { margin: 0 0 .75em; padding-left: 1.2em; }
+    .turn-a li + li { margin-top: .25em; }
+    .turn-a.error { border-left-color: var(--danger); color: var(--danger); }
+    .thinking { display: inline-flex; gap: 5px; padding: 6px 0; }
+    .thinking i { width: 6px; height: 6px; border-radius: 50%; background: var(--jade); animation: pulse 1s infinite ease-in-out; }
+    .thinking i:nth-child(2) { animation-delay: .15s; }
+    .thinking i:nth-child(3) { animation-delay: .3s; }
+    @keyframes pulse { 0%, 100% { opacity: .25; } 50% { opacity: 1; } }
+
+    .composer {
+      position: sticky; bottom: 0;
+      padding: 16px 0 24px;
+      background: linear-gradient(to bottom, transparent, var(--mist) 28%);
+    }
+    .composer form {
+      display: flex; gap: 8px; align-items: flex-end;
+      padding: 8px; background: var(--paper);
+      border: 1px solid var(--rule); border-radius: 14px;
+    }
+    .composer form:focus-within { border-color: var(--jade); }
+    .composer textarea {
+      flex: 1; resize: none; border: 0; background: none; outline: none;
+      padding: 8px 10px; max-height: 160px;
+      font: inherit; color: var(--ink);
+    }
+    .composer textarea::placeholder { color: var(--slate); }
+    .send {
+      appearance: none; cursor: pointer; border: 0; border-radius: 10px;
+      padding: 10px 18px; background: var(--ink); color: var(--paper);
+      font: inherit; font-weight: 700;
+    }
+    .send:disabled { opacity: .5; cursor: wait; }
+    .hint { margin: 8px 2px 0; font-size: .8125rem; color: var(--slate); }
+
+    /* CV document */
+    .cv { padding-bottom: 64px; }
+    .cv-section { padding: 32px 0; border-top: 1px solid var(--rule); }
+    .cv-section:first-child { border-top: 0; padding-top: 0; }
+    .cv-section > h2 { margin: 0 0 20px; font-size: 1.5rem; font-weight: 750; letter-spacing: -.015em; }
+    .cv-section > p { margin: 0; max-width: 62ch; }
+    .skills { display: grid; gap: 10px; }
+    .skill { display: grid; grid-template-columns: 13rem 1fr; gap: 24px; margin: 0; }
+    .skill span { color: var(--slate); }
+    .entry-dates, .print-contact { display: none; }
+    .entry { display: grid; grid-template-columns: 9.5rem 1fr; gap: 0 24px; }
+    .entry + .entry { margin-top: 28px; }
+    .entry-when { color: var(--slate); font-size: .9375rem; font-variant-numeric: tabular-nums; padding-top: 3px; }
+    .entry h3 { margin: 0; font-size: 1.125rem; line-height: 1.35; font-weight: 700; }
+    .entry-role { margin: 2px 0 0; color: var(--jade); font-weight: 600; }
+    .entry ul { margin: 10px 0 0; padding-left: 1.1em; color: var(--ink); }
+    .entry li + li { margin-top: 4px; }
+    .entry li::marker { color: var(--slate); }
+    .cv-status { color: var(--slate); }
+    .cv-bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; }
+    .cv-bar p { margin: 0; color: var(--slate); }
+    .download {
+      appearance: none; cursor: pointer; flex-shrink: 0;
+      padding: 9px 16px; border-radius: 10px;
+      border: 1px solid var(--ink); background: none; color: var(--ink);
+      font: inherit; font-weight: 700;
+    }
+    .download:hover { background: var(--ink); color: var(--paper); }
+
+    /* Print: an ATS-friendly CV. One column in reading order, standard headings,
+       plain-text contact line, role and dates on one line, common fonts. */
+    @media print {
+      :root { --mist: #fff; --paper: #fff; --ink: #111; --slate: #333; --rule: #bbb; --jade: #111; }
+      @page { margin: 15mm 16mm; }
+      body { font: 10.5pt/1.4 Arial, Helvetica, sans-serif; font-feature-settings: normal; }
+      .shell, .main, .panel { display: block; min-height: 0; padding: 0; }
+      .identity { position: static; height: auto; padding: 0 0 10pt; border: 0; display: block; }
+      .name { font-size: 20pt; line-height: 1.2; letter-spacing: 0; font-weight: 700; animation: none; }
+      .name span { display: inline; animation: none; }
+      .role { margin: 4pt 0 0; font-size: 11pt; font-weight: 700; }
+      .where { margin: 2pt 0 0; }
+      .print-contact { display: block; margin: 2pt 0 0; }
+      .contact, .note, .tabs, .cv-bar, #panel-chat { display: none !important; }
+      #panel-cv { display: block !important; }
+      .column { max-width: none; }
+      .cv { padding: 0; }
+      .cv-section { padding: 8pt 0 0; border-top: 0; }
+      .cv-section > h2 { margin: 0 0 6pt; padding-bottom: 2pt; font-size: 12pt; letter-spacing: 0; border-bottom: 1px solid var(--rule); break-after: avoid; }
+      .cv-section > p { max-width: none; }
+      .skills { gap: 3pt; }
+      .skill { display: block; }
+      .skill span { color: var(--ink); }
+      .entry { display: block; break-inside: avoid; }
+      .entry + .entry { margin-top: 8pt; }
+      .entry-when { display: none; }
+      .entry-dates { display: inline; }
+      .entry h3 { font-size: 10.5pt; }
+      .entry-role { margin: 0; font-weight: 400; font-style: italic; }
+      .entry ul { margin: 3pt 0 0; padding-left: 14pt; }
+      .entry li + li { margin-top: 1pt; }
+      a { color: var(--ink); text-decoration: none; }
+    }
+
+    /* Small screens */
+    @media (max-width: 900px) {
+      .shell { grid-template-columns: 1fr; }
+      .identity { position: static; height: auto; padding: 28px 20px 20px; border-right: 0; }
+      .name { font-size: 2.75rem; }
+      .role { margin-top: 16px; font-size: 1rem; }
+      .contact { grid-auto-flow: column; justify-content: start; gap: 16px; margin-top: 14px; }
+      .note { display: none; }
+      .tabs { padding: 8px 20px 0; }
+      .panel { padding: 28px 20px 0; }
+      .intro h2 { font-size: 1.5rem; }
+      .skill, .entry { grid-template-columns: 1fr; gap: 0; }
+      .entry-when { padding-top: 0; margin-bottom: 2px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="shell">
+  <header class="identity">
+    <h1 class="name"><span>{{.FirstName}}</span>{{with .LastName}} <span>{{.}}</span>{{end}}</h1>
+    <p class="role">{{.Headline}}</p>
+    {{with .About}}<p class="where">{{.}}</p>{{end}}
+    <ul class="contact">
+      <li><a href="mailto:{{.Email}}" data-print="{{.Email}}">Email</a></li>
+      {{with .LinkedIn}}<li><a href="{{.}}" rel="noopener" target="_blank">LinkedIn</a></li>{{end}}
+      {{with .GitHub}}<li><a href="{{.}}" rel="noopener" target="_blank">GitHub</a></li>{{end}}
+    </ul>
+    <p class="print-contact">{{.Email}}{{with .LinkedIn}} | {{.}}{{end}}{{with .GitHub}} | {{.}}{{end}}</p>
+    <p class="note">Answers come only from {{.FirstName}}'s CV. Questions are stored so {{.FirstName}} can see what people ask.</p>
+  </header>
+
+  <main class="main">
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab" role="tab" id="tab-chat" aria-controls="panel-chat" aria-selected="true">Ask</button>
+      <button class="tab" role="tab" id="tab-cv" aria-controls="panel-cv" aria-selected="false" tabindex="-1">Full CV</button>
+    </nav>
+
+    <section class="panel" id="panel-chat" role="tabpanel" aria-labelledby="tab-chat">
+      <div class="column log" id="log" aria-live="polite">
+        <div class="intro" id="intro">
+          <h2>Ask anything about {{.FirstName}}'s work.</h2>
+          <p>Experience, stack, projects, results. You get a short answer drawn from his CV, usually in a few seconds.</p>
+          {{with .Starters}}<ul class="starters">
+            {{range .}}<li><button type="button">{{.}}</button></li>
+            {{end}}</ul>{{end}}
+        </div>
+      </div>
+      <div class="column composer">
+        <form id="ask">
+          <label for="q" class="visually-hidden">Your question</label>
+          <textarea id="q" rows="1" maxlength="500" placeholder="Ask about his experience, skills or projects" autocomplete="off" required></textarea>
+          <button class="send" type="submit">Ask</button>
+        </form>
+        <p class="hint">Enter to send, Shift+Enter for a new line.</p>
+      </div>
+    </section>
+
+    <section class="panel" id="panel-cv" role="tabpanel" aria-labelledby="tab-cv" hidden>
+      <div class="column cv-bar">
+        <p>The same CV the assistant answers from.</p>
+        <button class="download" type="button" id="download">Download PDF</button>
+      </div>
+      <article class="column cv" id="cv"><p class="cv-status">Loading CV...</p></article>
+    </section>
+  </main>
+</div>
+
+<script>
+  const $ = (sel) => document.querySelector(sel);
+  const escapeHtml = (s) => s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const inline = (s) => escapeHtml(s).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+
+  // Minimal markdown for answers: paragraphs, bullet and numbered lists, bold.
+  function renderAnswer(text) {
+    const out = [];
+    let list = null;
+    const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+    for (const raw of text.split('\n')) {
+      const line = raw.trim();
+      const bullet = line.match(/^[-*]\s+(.*)/);
+      const numbered = line.match(/^\d+[.)]\s+(.*)/);
+      const item = bullet || numbered;
+      if (item) {
+        const tag = bullet ? 'ul' : 'ol';
+        if (list !== tag) { closeList(); out.push(`<${tag}>`); list = tag; }
+        out.push(`<li>${inline(item[1])}</li>`);
+        continue;
+      }
+      closeList();
+      if (line) out.push(`<p>${inline(line)}</p>`);
+    }
+    closeList();
+    return out.join('');
+  }
+
+  /* Tabs */
+  const tabs = [$('#tab-chat'), $('#tab-cv')];
+  function selectTab(tab, focus) {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', on);
+      t.tabIndex = on ? 0 : -1;
+      document.getElementById(t.getAttribute('aria-controls')).hidden = !on;
+    }
+    if (focus) tab.focus();
+    history.replaceState(null, '', tab.id === 'tab-cv' ? '#cv' : location.pathname);
+    if (tab.id === 'tab-cv') loadCV();
+  }
+  tabs.forEach((t, i) => {
+    t.addEventListener('click', () => selectTab(t));
+    t.addEventListener('keydown', (e) => {
+      if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+      e.preventDefault();
+      selectTab(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
+    });
+  });
+
+  /* Chat */
+  const log = $('#log'), form = $('#ask'), input = $('#q'), send = form.querySelector('.send');
+
+  function addTurn(question) {
+    $('#intro')?.remove();
+    const turn = document.createElement('div');
+    turn.innerHTML = `<p class="turn-q"></p><div class="turn-a"><span class="thinking" aria-label="Thinking"><i></i><i></i><i></i></span></div>`;
+    turn.querySelector('.turn-q').textContent = question;
+    log.appendChild(turn);
+    turn.scrollIntoView({ block: 'end', behavior: 'smooth' });
+    return turn.querySelector('.turn-a');
+  }
+
+  async function ask(message) {
+    const answer = addTurn(message);
+    send.disabled = true;
+    try {
+      const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ message }) });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 429) throw new Error('Too many questions in a short time. Wait a minute, then ask again.');
+      if (res.status === 422) throw new Error('Questions need to be between 1 and 500 characters.');
+      if (!res.ok) throw new Error('The assistant did not respond. Try again in a moment, or email ' + {{.Email}} + '.');
+      answer.innerHTML = renderAnswer(data.answer || '');
+    } catch (err) {
+      answer.classList.add('error');
+      answer.textContent = err.message;
+    }
+    answer.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    send.disabled = false;
+    input.focus();
+  }
+
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const message = input.value.trim();
+    if (!message || send.disabled) return;
+    input.value = '';
+    input.style.height = '';
+    ask(message);
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
+  });
+  input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = input.scrollHeight + 'px'; });
+  document.querySelectorAll('.starters button').forEach((b) => b.addEventListener('click', () => ask(b.textContent)));
+
+  /* CV: rendered from /cv.md, the same file the assistant reads. */
+  let cvLoaded = false;
+  async function loadCV() {
+    if (cvLoaded) return;
+    cvLoaded = true;
+    const box = $('#cv');
+    try {
+      const res = await fetch('/cv.md');
+      if (!res.ok) throw new Error();
+      box.innerHTML = renderCV(await res.text());
+    } catch {
+      cvLoaded = false;
+      box.innerHTML = '<p class="cv-status">The CV could not load. Refresh the page to try again.</p>';
+    }
+  }
+
+  // ponytail: the browser's "Save as PDF" turns the print layout into the download, so the CV has one source (cv.md).
+  $('#download').addEventListener('click', async () => {
+    await loadCV();
+    const title = document.title;
+    document.title = {{.Name}} + ' CV';
+    window.print();
+    document.title = title;
+  });
+
+  function parseCV(md) {
+    const sections = [];
+    let section = null, entry = null;
+    for (const raw of md.split('\n')) {
+      const line = raw.trim();
+      if (!line || line.startsWith('# ')) continue;
+      if (line.startsWith('## ')) { section = { title: line.slice(3), paras: [], items: [], entries: [] }; entry = null; sections.push(section); continue; }
+      if (!section) continue;
+      if (line.startsWith('### ')) { entry = { title: line.slice(4), meta: '', bullets: [] }; section.entries.push(entry); continue; }
+      if (/^\*[^*].*\*$/.test(line) && entry) { entry.meta = line.slice(1, -1); continue; }
+      if (line.startsWith('- ')) { (entry ? entry.bullets : section.items).push(line.slice(2)); continue; }
+      section.paras.push(line);
+    }
+    return sections;
+  }
+
+  function renderCV(md) {
+    return parseCV(md).map((s) => {
+      let body = s.paras.map((p) => `<p>${inline(p)}</p>`).join('');
+      if (s.items.length) {
+        body += '<div class="skills">' + s.items.map((item) => {
+          const m = item.match(/^\*\*(.+?):?\*\*:?\s*(.*)$/);
+          return m ? `<p class="skill"><strong>${escapeHtml(m[1].replace(/:$/, ''))}:</strong> <span>${inline(m[2])}</span></p>` : `<p class="skill"><span>${inline(item)}</span></p>`;
+        }).join('') + '</div>';
+      }
+      body += s.entries.map((e) => {
+        const parts = e.meta.split(' | ');
+        const when = parts.length > 1 ? parts.pop() : '';
+        return `<div class="entry">
+          <div class="entry-when">${escapeHtml(when)}</div>
+          <div>
+            <h3>${inline(e.title)}</h3>
+            ${parts.length || when ? `<p class="entry-role">${inline(parts.join(' | '))}${when ? `<span class="entry-dates">${parts.length ? ' | ' : ''}${escapeHtml(when)}</span>` : ''}</p>` : ''}
+            ${e.bullets.length ? '<ul>' + e.bullets.map((b) => `<li>${inline(b)}</li>`).join('') + '</ul>' : ''}
+          </div>
+        </div>`;
+      }).join('');
+      return `<section class="cv-section"><h2>${escapeHtml(s.title)}</h2>${body}</section>`;
+    }).join('');
+  }
+
+  // Last, so every function and variable above exists before the CV tab opens.
+  if (location.hash === '#cv') selectTab(tabs[1]);
+</script>
+</body>
+</html>

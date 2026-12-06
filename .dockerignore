@@ -1,0 +1,9 @@
+.env
+.git
+.github
+.idea
+.vscode
+docs
+tests
+storage
+tmp

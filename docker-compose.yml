@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ai_porto
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "54329:5432"
+    # A fresh volume runs the same SQL migrations production gets, then the example seed.
+    volumes:
+      - ./supabase/migrations:/docker-entrypoint-initdb.d/migrations:ro
+      - ./supabase/seed.sql:/docker-entrypoint-initdb.d/zz_seed.sql:ro
+      - ./supabase/local-init.sh:/docker-entrypoint-initdb.d/00_migrations.sh:ro

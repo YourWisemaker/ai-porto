@@ -1,0 +1,39 @@
+services:
+  - type: web
+    name: ai-porto
+    runtime: docker
+    plan: free
+    region: singapore
+    branch: main
+    healthCheckPath: /
+    # Deploy only after GitHub Actions CI passes on main.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: APP_NAME
+        value: AI Porto
+      - key: APP_URL
+        sync: false
+      - key: APP_KEY
+        sync: false
+      - key: AI_PROVIDER
+        value: openai
+      - key: AI_MODEL
+        value: deepseek-v4-flash
+      - key: OPENAI_BASE_URL
+        value: https://ai.sumopod.com/v1
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: DB_CONNECTION
+        value: postgres
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "5432"
+      - key: DB_DATABASE
+        value: postgres
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_SSLMODE
+        value: require

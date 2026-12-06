@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      # Same database the app uses locally (see .env.example), loaded with the migrations and example seed.
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_DB: ai_porto
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d ai_porto"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: Load schema and example data
+        env:
+          PGPASSWORD: postgres
+        run: |
+          for f in supabase/migrations/*.sql supabase/seed.sql; do
+            psql -v ON_ERROR_STOP=1 -h 127.0.0.1 -p 54329 -U postgres -d ai_porto -f "$f"
+          done
+      - run: cp .env.example .env
+      - run: go vet ./...
+      - run: go test ./...
+      - run: go build -o main .
+      - run: docker build -t ai-porto .
